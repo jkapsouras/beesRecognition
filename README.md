@@ -55,6 +55,11 @@ For the complete CNN + landmark + late-fusion experiment using one Kaggle cell,
 follow [KAGGLE_MULTIMODAL_COPY_PASTE.md](KAGGLE_MULTIMODAL_COPY_PASTE.md). It
 validates CUDA compatibility and packages all outputs into one downloadable ZIP.
 
+For publication-oriented evaluation of the predeclared stacker, use
+`kaggle_nested_multimodal.ipynb`. Its fully nested colony-disjoint design and
+outputs are documented in
+[NESTED_MULTIMODAL_GUIDE.md](NESTED_MULTIMODAL_GUIDE.md).
+
 ## Current landmark results
 
 | Model | Wing macro-F1 | Colony macro-F1 | Colony balanced accuracy | Colony accuracy |

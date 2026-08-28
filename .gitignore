@@ -22,6 +22,7 @@ cnn_efficientnet_results_*/
 landmark_svm_results/
 landmark_svm_results_*/
 multimodal_fusion_results/
+nested_multimodal_results/
 
 # Generated figures and prediction files
 *.png
