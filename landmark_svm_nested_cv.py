@@ -199,7 +199,14 @@ def metrics(y_true, y_pred):
     return {
         "accuracy": accuracy_score(y_true, y_pred),
         "balanced_accuracy": balanced_accuracy_score(y_true, y_pred),
-        "macro_f1": f1_score(y_true, y_pred, labels=RACES, average="macro", zero_division=0),
+        "macro_f1": f1_score(
+            y_true,
+            y_pred,
+            labels=RACES,
+            average="macro",
+            pos_label=RACES[0],
+            zero_division=0,
+        ),
     }
 
 
@@ -244,7 +251,16 @@ def main():
         parser.error("At least three predefined folds are required for nested CV")
     args.out.mkdir(parents=True, exist_ok=True)
 
-    scorer = make_scorer(f1_score, labels=RACES, average="macro", zero_division=0)
+    # Some scikit-learn releases validate the default binary pos_label=1 even
+    # when average="macro" is used with string multiclass labels. Supplying a
+    # valid (otherwise ignored) label keeps the scorer version-compatible.
+    scorer = make_scorer(
+        f1_score,
+        labels=RACES,
+        average="macro",
+        pos_label=RACES[0],
+        zero_division=0,
+    )
     all_predictions, search_rows = [], []
     print(f"Loaded {len(files)} wings, {len(set(colonies))} colonies, folds={unique_folds}")
 

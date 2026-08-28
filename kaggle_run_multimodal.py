@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import time
+from collections import deque
 from pathlib import Path
 
 
@@ -25,11 +26,16 @@ def run(command):
         text=True,
         bufsize=1,
     )
+    tail = deque(maxlen=80)
     for line in process.stdout:
+        tail.append(line)
         print(line, end="", flush=True)
     code = process.wait()
     if code:
-        raise RuntimeError(f"Command failed with exit code {code}: {command[1]}")
+        raise RuntimeError(
+            f"Command failed with exit code {code}: {command[1]}\n"
+            "Last subprocess output:\n" + "".join(tail)
+        )
     print(f"Completed in {(time.monotonic() - started) / 60:.1f} minutes", flush=True)
 
 
