@@ -10,6 +10,10 @@ Both branches use the same colony-disjoint folds from `master_labels.csv` and
 report metrics at wing and colony level. Macro-F1 and balanced accuracy are the
 primary metrics because the five geographic classes are imbalanced.
 
+The OOF class probabilities of the two branches can also be combined with
+cross-fitted weighted voting or regularized stacking. See
+[MULTIMODAL_FUSION_GUIDE.md](MULTIMODAL_FUSION_GUIDE.md).
+
 ## Data
 
 The repository includes labels and landmark coordinates. Wing images are not
@@ -46,6 +50,10 @@ feature-based benchmark that the CNN is evaluated against.
 For Kaggle GPU execution, import `kaggle_efficientnet.ipynb`, attach a private
 Dataset containing `GR-wing-images.zip`, and add a read-only `GITHUB_TOKEN` in
 Kaggle Secrets. The notebook validates the data and streams training progress.
+
+For the complete CNN + landmark + late-fusion experiment using one Kaggle cell,
+follow [KAGGLE_MULTIMODAL_COPY_PASTE.md](KAGGLE_MULTIMODAL_COPY_PASTE.md). It
+validates CUDA compatibility and packages all outputs into one downloadable ZIP.
 
 ## Current landmark results
 

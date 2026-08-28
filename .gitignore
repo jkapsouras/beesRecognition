@@ -21,6 +21,7 @@ cnn_efficientnet_results/
 cnn_efficientnet_results_*/
 landmark_svm_results/
 landmark_svm_results_*/
+multimodal_fusion_results/
 
 # Generated figures and prediction files
 *.png
@@ -34,4 +35,3 @@ summary.json
 .env
 *.key
 *credentials*.json
-

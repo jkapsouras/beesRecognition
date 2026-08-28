@@ -17,6 +17,7 @@ from pathlib import Path
 try:
     import numpy as np
     from sklearn.base import BaseEstimator, TransformerMixin
+    from sklearn.calibration import CalibratedClassifierCV
     from sklearn.decomposition import PCA
     from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
     from sklearn.metrics import (
@@ -275,6 +276,20 @@ def main():
             )
             search.fit(x[train], y[train])
             predicted = search.predict(x[test])
+            if model_name.startswith("svm_"):
+                # Calibrate the selected SVM on the predefined training folds.
+                # ensemble=False then refits the selected pipeline on all outer
+                # training data after producing cross-validated calibration scores.
+                probability_model = CalibratedClassifierCV(
+                    estimator=search.best_estimator_,
+                    method="sigmoid",
+                    cv=inner_cv,
+                    ensemble=False,
+                ).fit(x[train], y[train])
+            else:
+                probability_model = search.best_estimator_
+            probabilities = probability_model.predict_proba(x[test])
+            probability_classes = probability_model.classes_
             fold_metric = metrics(y[test], predicted)
             params = jsonable_params(search.best_params_)
             print(
@@ -292,9 +307,10 @@ def main():
                     "best_params": json.dumps(params, ensure_ascii=False, sort_keys=True),
                 }
             )
-            for index, pred in zip(np.flatnonzero(test), predicted):
-                all_predictions.append(
-                    {
+            for index, pred, probability in zip(
+                np.flatnonzero(test), predicted, probabilities
+            ):
+                row = {
                         "model": model_name,
                         "file": files[index],
                         "colony": colonies[index],
@@ -302,7 +318,9 @@ def main():
                         "pred": pred,
                         "fold": int(outer_folds[index]),
                     }
-                )
+                by_class = dict(zip(probability_classes, probability))
+                row.update({f"p_{race}": by_class.get(race, 0.0) for race in RACES})
+                all_predictions.append(row)
 
     summary = []
     for model_name in model_specs(args.quick):
@@ -327,7 +345,12 @@ def main():
         print("colony confusion matrix (rows=true, columns=pred):")
         print(confusion_matrix([r["true"] for r in colony], [r["pred"] for r in colony], labels=RACES))
 
-    write_csv(args.out / "oof_predictions.csv", all_predictions, ["model", "file", "colony", "true", "pred", "fold"])
+    probability_fields = [f"p_{race}" for race in RACES]
+    write_csv(
+        args.out / "oof_predictions.csv",
+        all_predictions,
+        ["model", "file", "colony", "true", "pred", "fold", *probability_fields],
+    )
     write_csv(
         args.out / "nested_search_results.csv",
         search_rows,

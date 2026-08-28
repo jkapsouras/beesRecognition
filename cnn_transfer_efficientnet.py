@@ -180,7 +180,7 @@ def class_weights(records, device):
 
 def predict(model, data_loader, device):
     model.eval()
-    truth, predicted, confidence, indices = [], [], [], []
+    truth, predicted, probabilities_out, indices = [], [], [], []
     with torch.inference_mode():
         for images, labels, batch_indices in data_loader:
             logits = model(images.to(device))
@@ -188,9 +188,9 @@ def predict(model, data_loader, device):
             conf, pred = probabilities.max(dim=1)
             truth.extend(labels.numpy().tolist())
             predicted.extend(pred.cpu().numpy().tolist())
-            confidence.extend(conf.cpu().numpy().tolist())
+            probabilities_out.extend(probabilities.cpu().numpy().tolist())
             indices.extend(batch_indices.numpy().tolist())
-    return truth, predicted, confidence, indices
+    return truth, predicted, probabilities_out, indices
 
 
 def macro_f1_indices(truth, predicted):
@@ -367,7 +367,7 @@ def main():
         set_trainable(model, "finetune")
         fine_score = train_phase(model, train_loader, valid_loader, device, criterion, args.finetune_epochs, args.finetune_lr, args.patience, args.progress_batches)
 
-        truth, predicted, confidence, indices = predict(model, test_loader, device)
+        truth, predicted, probabilities, indices = predict(model, test_loader, device)
         test_score = macro_f1_indices(truth, predicted)
         fold_rows.append({"test_fold": outer_fold, "validation_fold": validation_fold, "head_val_macro_f1": head_score, "finetune_val_macro_f1": fine_score, "test_wing_macro_f1": test_score})
         print(
@@ -375,9 +375,20 @@ def main():
             f"fold total={time.monotonic() - fold_start:.0f}s",
             flush=True,
         )
-        for true_index, pred_index, conf, index in zip(truth, predicted, confidence, indices):
+        for true_index, pred_index, probability, index in zip(
+            truth, predicted, probabilities, indices
+        ):
             record = testing[index]
-            predictions.append({"file": record["file"], "colony": record["colony"], "true": RACES[true_index], "pred": RACES[pred_index], "confidence": conf, "fold": outer_fold})
+            row = {
+                "file": record["file"],
+                "colony": record["colony"],
+                "true": RACES[true_index],
+                "pred": RACES[pred_index],
+                "confidence": probability[pred_index],
+                "fold": outer_fold,
+            }
+            row.update({f"p_{race}": probability[i] for i, race in enumerate(RACES)})
+            predictions.append(row)
         torch.save({"model_state": model.state_dict(), "races": RACES, "fold": outer_fold, "image_size": args.image_size}, args.out / f"efficientnet_b0_fold_{outer_fold}.pt")
         del model
         if device.type == "cuda":
@@ -387,7 +398,12 @@ def main():
     colonies = aggregate_colonies(predictions)
     colony = metrics([r["true"] for r in colonies], [r["pred"] for r in colonies])
     summary = {"backbone": "efficientnet_b0", **{f"wing_{k}": v for k, v in wing.items()}, **{f"colony_{k}": v for k, v in colony.items()}, "n_wings": len(predictions), "n_colonies": len(colonies), "complete_oof": len(folds) == 5}
-    write_csv(args.out / "cnn_oof_predictions.csv", predictions, ["file", "colony", "true", "pred", "confidence", "fold"])
+    probability_fields = [f"p_{race}" for race in RACES]
+    write_csv(
+        args.out / "cnn_oof_predictions.csv",
+        predictions,
+        ["file", "colony", "true", "pred", "confidence", "fold", *probability_fields],
+    )
     write_csv(args.out / "fold_results.csv", fold_rows, list(fold_rows[0]))
     with (args.out / "summary.json").open("w", encoding="utf-8") as handle:
         json.dump(summary, handle, ensure_ascii=False, indent=2)
