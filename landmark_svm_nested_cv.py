@@ -17,7 +17,6 @@ from pathlib import Path
 try:
     import numpy as np
     from sklearn.base import BaseEstimator, TransformerMixin
-    from sklearn.calibration import CalibratedClassifierCV
     from sklearn.decomposition import PCA
     from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
     from sklearn.metrics import (
@@ -165,7 +164,7 @@ def model_specs(quick=False):
             ],
         ),
         "svm_linear": (
-            SVC(kernel="linear"),
+            SVC(kernel="linear", probability=True, random_state=42),
             {
                 **common,
                 "classifier__C": [1.0] if quick else [0.01, 0.1, 1, 10, 100],
@@ -173,7 +172,7 @@ def model_specs(quick=False):
             },
         ),
         "svm_rbf": (
-            SVC(kernel="rbf"),
+            SVC(kernel="rbf", probability=True, random_state=42),
             {
                 **common,
                 "classifier__C": [1.0] if quick else [0.01, 0.1, 1, 10, 100],
@@ -276,18 +275,7 @@ def main():
             )
             search.fit(x[train], y[train])
             predicted = search.predict(x[test])
-            if model_name.startswith("svm_"):
-                # Calibrate the selected SVM on the predefined training folds.
-                # ensemble=False then refits the selected pipeline on all outer
-                # training data after producing cross-validated calibration scores.
-                probability_model = CalibratedClassifierCV(
-                    estimator=search.best_estimator_,
-                    method="sigmoid",
-                    cv=inner_cv,
-                    ensemble=False,
-                ).fit(x[train], y[train])
-            else:
-                probability_model = search.best_estimator_
+            probability_model = search.best_estimator_
             probabilities = probability_model.predict_proba(x[test])
             probability_classes = probability_model.classes_
             fold_metric = metrics(y[test], predicted)
