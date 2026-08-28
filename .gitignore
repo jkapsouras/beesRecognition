@@ -1,0 +1,37 @@
+# macOS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Source images and downloaded model weights
+GR-wing-images/
+*.zip
+.torch-cache/
+
+# Model checkpoints and generated experiment outputs
+*.pt
+*.pth
+cnn_efficientnet_results/
+cnn_efficientnet_results_*/
+landmark_svm_results/
+landmark_svm_results_*/
+
+# Generated figures and prediction files
+*.png
+*_predictions.csv
+model_summary.csv
+nested_search_results.csv
+fold_results.csv
+summary.json
+
+# Secrets
+.env
+*.key
+*credentials*.json
+
