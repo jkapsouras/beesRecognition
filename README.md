@@ -43,6 +43,10 @@ hyperparameter grid.
 See [CNN_TRANSFER_GUIDE.md](CNN_TRANSFER_GUIDE.md) for training details and the
 feature-based benchmark that the CNN is evaluated against.
 
+For Kaggle GPU execution, import `kaggle_efficientnet.ipynb`, attach a private
+Dataset containing `GR-wing-images.zip`, and add a read-only `GITHUB_TOKEN` in
+Kaggle Secrets. The notebook validates the data and streams training progress.
+
 ## Current landmark results
 
 | Model | Wing macro-F1 | Colony macro-F1 | Colony balanced accuracy | Colony accuracy |
@@ -53,4 +57,3 @@ feature-based benchmark that the CNN is evaluated against.
 
 Generated predictions, checkpoints, downloaded weights, and source images are
 excluded from version control.
-
